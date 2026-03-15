@@ -304,6 +304,23 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl);
       overflow: hidden;
     }
+    /* Version timeline card needs to allow horizontal scroll without clipping */
+    .card.versions-section {
+      overflow: visible;
+      border-radius: var(--r-xl);
+    }
+    .card.versions-section > .card-head {
+      border-radius: var(--r-xl) var(--r-xl) 0 0;
+    }
+    .card.versions-section > .versions-outer {
+      border-radius: 0 0 var(--r-xl) var(--r-xl);
+      overflow-x: auto; overflow-y: hidden;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .card.versions-section > .versions-outer::-webkit-scrollbar { height: 6px; }
+    .card.versions-section > .versions-outer::-webkit-scrollbar-track { background: var(--surface2); border-radius: var(--r-full); }
+    .card.versions-section > .versions-outer::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--r-full); }
+    .card.versions-section > .versions-outer::-webkit-scrollbar-thumb:hover { background: var(--text-m); }
     .card-head {
       display: flex; align-items: center; justify-content: space-between;
       padding: var(--sp4) var(--sp5); border-bottom: 1px solid var(--border);
@@ -389,12 +406,32 @@
        VERSION TIMELINE
     ============================================= */
     .versions-section { }
-    .versions-scroll {
-      display: flex; gap: var(--sp4); overflow-x: auto; padding: var(--sp5);
-      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    .versions-outer {
+      position: relative;
     }
-    .versions-scroll::-webkit-scrollbar { height: 4px; }
+    .versions-scroll {
+      display: flex; gap: var(--sp4); padding: var(--sp5);
+      /* NO overflow here — parent .versions-outer handles scrolling */
+      min-width: max-content; /* expand to natural width so parent can scroll */
+      padding-bottom: var(--sp4);
+    }
+    .versions-scroll > * { flex-shrink: 0; }
+    .versions-scroll::-webkit-scrollbar { height: 6px; }
+    .versions-scroll::-webkit-scrollbar-track { background: var(--surface2); border-radius: var(--r-full); margin: 0 var(--sp5); }
     .versions-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--r-full); }
+    .versions-scroll::-webkit-scrollbar-thumb:hover { background: var(--text-m); }
+    /* Scroll nav buttons */
+    .scroll-nav {
+      display: flex; gap: var(--sp2); align-items: center;
+    }
+    .scroll-btn {
+      width: 28px; height: 28px; border-radius: var(--r-md);
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-m); display: flex; align-items: center; justify-content: center;
+      font-size: 14px; transition: all var(--ease); cursor: pointer;
+    }
+    .scroll-btn:hover { border-color: var(--text); color: var(--text); background: var(--surface2); }
+    .scroll-btn:disabled { opacity: 0.3; cursor: not-allowed; }
     .version-item {
       flex-shrink: 0; width: 140px; display: flex; flex-direction: column;
       gap: var(--sp2); cursor: pointer;
@@ -405,7 +442,7 @@
       transition: border-color var(--ease); position: relative;
     }
     .version-frame:hover { border-color: var(--text); }
-    .version-frame.active { border-color: var(--text); }
+    .version-frame.active { border-color: var(--text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 15%, transparent); }
     .version-frame img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
     .version-meta { text-align: center; }
     .version-label { font-size: var(--text-xs); font-weight: 700; color: var(--text); }
@@ -440,6 +477,65 @@
     .trait-box { display: flex; flex-direction: column; gap: 3px; }
     .trait-key { font-size: var(--text-xs); color: var(--text-f); text-transform: uppercase; letter-spacing: 0.07em; }
     .trait-val { font-size: var(--text-sm); font-weight: 700; color: var(--text); }
+
+    /* =============================================
+       CANVAS TRAITS (user-editable)
+    ============================================= */
+    .canvas-traits-section { }
+    .canvas-traits-intro {
+      display: flex; align-items: flex-start; gap: var(--sp3);
+      background: color-mix(in srgb, var(--added-bg) 60%, var(--surface2));
+      border: 1px solid color-mix(in srgb, var(--added) 25%, var(--border));
+      border-radius: var(--r-md); padding: var(--sp4); margin: 0 var(--sp5) var(--sp4);
+      font-size: var(--text-xs); color: var(--text-m); line-height: 1.7;
+    }
+    .ct-tags-wrap { padding: 0 var(--sp5); display: flex; flex-direction: column; gap: var(--sp4); }
+    .ct-tags {
+      display: flex; flex-wrap: wrap; gap: var(--sp2); min-height: 32px;
+      align-items: flex-start;
+    }
+    .ct-tag {
+      display: inline-flex; align-items: center; gap: var(--sp1);
+      background: var(--text); color: var(--inv);
+      border-radius: var(--r-full); padding: var(--sp1) var(--sp3);
+      font-size: var(--text-xs); font-weight: 600;
+    }
+    .ct-tag-del {
+      opacity: 0.6; font-size: 14px; line-height: 1; cursor: pointer;
+      transition: opacity var(--ease); background: none; border: none;
+      color: inherit; padding: 0; margin-left: 2px;
+    }
+    .ct-tag-del:hover { opacity: 1; }
+    .ct-empty { font-size: var(--text-xs); color: var(--text-f); font-style: italic; padding: var(--sp1) 0; }
+    .ct-input-row {
+      display: flex; gap: var(--sp2); flex-wrap: wrap;
+    }
+    .ct-input {
+      flex: 1; min-width: 160px;
+      border: 1px solid var(--border); border-radius: var(--r-md);
+      background: var(--surface2); padding: var(--sp2) var(--sp3);
+      font-size: var(--text-xs); color: var(--text); outline: none;
+      transition: border-color var(--ease);
+    }
+    .ct-input::placeholder { color: var(--text-f); }
+    .ct-input:focus { border-color: var(--text); }
+    .ct-add-btn {
+      background: var(--text); color: var(--inv);
+      border-radius: var(--r-md); padding: var(--sp2) var(--sp4);
+      font-size: var(--text-xs); font-weight: 700; transition: opacity var(--ease);
+    }
+    .ct-add-btn:hover { opacity: 0.8; }
+    .ct-suggestions {
+      display: flex; flex-wrap: wrap; gap: var(--sp2);
+    }
+    .ct-suggest-label { font-size: var(--text-xs); color: var(--text-f); width: 100%; }
+    .ct-suggest {
+      font-size: var(--text-xs); padding: var(--sp1) var(--sp2);
+      border: 1px dashed var(--border); border-radius: var(--r-full);
+      color: var(--text-m); cursor: pointer; transition: all var(--ease);
+      background: none;
+    }
+    .ct-suggest:hover { border-color: var(--text); color: var(--text); background: var(--surface2); }
 
     /* =============================================
        BURN HISTORY
@@ -718,11 +814,19 @@
     <div class="card versions-section">
       <div class="card-head">
         <span class="card-title">Version Timeline</span>
-        <span style="font-size:var(--text-xs);color:var(--text-m);" id="versionCount">— versions</span>
+        <div style="display:flex;align-items:center;gap:var(--sp4);">
+          <span style="font-size:var(--text-xs);color:var(--text-m);" id="versionCount">— versions</span>
+          <div class="scroll-nav">
+            <button class="scroll-btn" id="scrollLeft" aria-label="Scroll left" title="Scroll left">‹</button>
+            <button class="scroll-btn" id="scrollRight" aria-label="Scroll right" title="Scroll right">›</button>
+          </div>
+        </div>
       </div>
-      <div class="versions-scroll" id="versionsScroll">
-        <div class="state-wrap" style="padding: var(--sp6);">
-          <div class="spinner"></div>
+      <div class="versions-outer">
+        <div class="versions-scroll" id="versionsScroll">
+          <div class="state-wrap" style="padding: var(--sp6);">
+            <div class="spinner"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -756,6 +860,40 @@
         </div>
       </div>
 
+    </div>
+
+    <!-- Canvas Traits — full width, user-editable -->
+    <div class="card canvas-traits-section">
+      <div class="card-head">
+        <span class="card-title">Canvas Traits</span>
+        <span style="font-size:var(--text-xs);color:var(--text-m);">Community-tagged visual changes — saved in your browser</span>
+      </div>
+      <div class="canvas-traits-intro">
+        <span class="traits-note-icon">🎨</span>
+        <span>Since Canvas edits change the <em>look</em> of a Normie but don’t update on-chain trait metadata, you can tag what visually changed here. These tags are saved locally in your browser per Normie ID — great for noting things like “Added goggles” or “New hairstyle” after a pixel edit.</span>
+      </div>
+      <div class="ct-tags-wrap">
+        <div class="ct-tags" id="ctTagsDisplay">
+          <span class="ct-empty" id="ctEmptyMsg">No canvas traits tagged yet for this Normie</span>
+        </div>
+        <div class="ct-input-row">
+          <input class="ct-input" id="ctInput" type="text" placeholder="e.g. Added sunglasses, New hairstyle, Color inversion…" maxlength="60">
+          <button class="ct-add-btn" id="ctAddBtn">+ Add Trait</button>
+        </div>
+        <div class="ct-suggestions">
+          <span class="ct-suggest-label">Quick tags:</span>
+          <button class="ct-suggest" onclick="ctQuickAdd('Added accessory')">Added accessory</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('New hairstyle')">New hairstyle</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Eye change')">Eye change</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Facial feature added')">Facial feature added</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Background detail')">Background detail</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Major rework')">Major rework</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Color inversion')">Color inversion</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Added clothing')">Added clothing</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Pixel art added')">Pixel art added</button>
+          <button class="ct-suggest" onclick="ctQuickAdd('Subtle edit')">Subtle edit</button>
+        </div>
+      </div>
     </div>
 
   </div><!-- /result-page -->
@@ -1022,6 +1160,9 @@ async function loadNormie(id) {
 
   // ---- BURNS ----
   renderBurns(burns);
+
+  // ---- CANVAS TRAITS ----
+  renderCanvasTraits(id);
 }
 
 // =============================================
@@ -1347,6 +1488,95 @@ function renderBurns(burns) {
     el.innerHTML += `<div style="padding:var(--sp3) var(--sp5);font-size:var(--text-xs);color:var(--text-m);text-align:center;">+${burns.length - 8} more burns not shown</div>`;
   }
 }
+
+// =============================================
+// VERSION SCROLL BUTTONS
+// =============================================
+document.getElementById('scrollLeft').addEventListener('click', () => {
+  const outer = document.querySelector('.versions-outer');
+  if (outer) outer.scrollBy({ left: -500, behavior: 'smooth' });
+});
+document.getElementById('scrollRight').addEventListener('click', () => {
+  const outer = document.querySelector('.versions-outer');
+  if (outer) outer.scrollBy({ left: 500, behavior: 'smooth' });
+});
+
+// =============================================
+// CANVAS TRAITS — localStorage per Normie ID
+// =============================================
+let _ctCurrentId = null;
+
+function renderCanvasTraits(id) {
+  _ctCurrentId = id;
+  const key = `normie-canvas-traits-${id}`;
+  let tags = [];
+  try { tags = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) { tags = []; }
+
+  const display = document.getElementById('ctTagsDisplay');
+  const emptyMsg = document.getElementById('ctEmptyMsg');
+  if (!display) return;
+
+  // Remove all existing tag chips (keep the empty-state span)
+  display.querySelectorAll('.ct-tag').forEach(t => t.remove());
+
+  if (tags.length === 0) {
+    if (emptyMsg) emptyMsg.style.display = 'inline';
+  } else {
+    if (emptyMsg) emptyMsg.style.display = 'none';
+    tags.forEach(text => {
+      const chip = document.createElement('span');
+      chip.className = 'ct-tag';
+      chip.innerHTML = `${escapeHtml(text)} <button class="ct-tag-del" aria-label="Remove tag" title="Remove">×</button>`;
+      chip.querySelector('.ct-tag-del').addEventListener('click', () => ctDeleteTag(id, text));
+      display.appendChild(chip);
+    });
+  }
+}
+
+function ctAddTag(id, text) {
+  text = text.trim();
+  if (!text) return;
+  const key = `normie-canvas-traits-${id}`;
+  let tags = [];
+  try { tags = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) { tags = []; }
+  if (tags.includes(text)) return; // no duplicates
+  if (tags.length >= 20) { alert('Max 20 canvas traits per Normie'); return; }
+  tags.push(text);
+  localStorage.setItem(key, JSON.stringify(tags));
+  renderCanvasTraits(id);
+}
+
+function ctDeleteTag(id, text) {
+  const key = `normie-canvas-traits-${id}`;
+  let tags = [];
+  try { tags = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) { tags = []; }
+  tags = tags.filter(t => t !== text);
+  localStorage.setItem(key, JSON.stringify(tags));
+  renderCanvasTraits(id);
+}
+
+function ctQuickAdd(text) {
+  if (_ctCurrentId === null) return;
+  ctAddTag(_ctCurrentId, text);
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Wire up the Add button and Enter key for Canvas Traits input
+document.getElementById('ctAddBtn').addEventListener('click', () => {
+  if (_ctCurrentId === null) return;
+  const inp = document.getElementById('ctInput');
+  ctAddTag(_ctCurrentId, inp.value);
+  inp.value = '';
+});
+document.getElementById('ctInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('ctAddBtn').click();
+  }
+});
 
 // =============================================
 // EVENT LISTENERS
